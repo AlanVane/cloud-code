@@ -8,8 +8,8 @@ ARG CLOUDFLARED_DEB_URL=https://github.com/cloudflare/cloudflared/releases/lates
 # The Worker speaks both APIs; switch majors by changing this build arg only.
 ARG OPENCODE_MAJOR=1
 # Pinned release per major; each installer refuses to install the other major.
-ARG OPENCODE_VERSION_V1=1.19.5
-ARG OPENCODE_VERSION_V2=2.2.5
+ARG OPENCODE_VERSION_V1=1.19.6
+ARG OPENCODE_VERSION_V2=2.6.6
 
 # Install system dependencies + tigrisfs/cloudflared/opencode, then clean cache
 # The apt caches are BuildKit mounts: they speed up rebuilds and never land in a

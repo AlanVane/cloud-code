@@ -11,9 +11,9 @@
 在容器内运行 OpenCode v2（`opencode serve`），同时保留 v1（`opencode web`）全链路可用，
 仅通过一个构建参数即可切换大版本。
 
-## 实测差异（v1.19.5 vs v2.2.5）
+## 实测差异（v1.19.6 vs v2.6.6）
 
-| 维度       | v1（`1.19.5`）                                      | v2（`2.2.5`）                                                         |
+| 维度       | v1（`1.19.6`）                                      | v2（`2.6.6`）                                                         |
 | ---------- | --------------------------------------------------- | --------------------------------------------------------------------- |
 | 启动命令   | `opencode web --port 2633 --hostname 0.0.0.0`       | `opencode serve --hostname 0.0.0.0 --port 2633`（无 `web` 子命令）    |
 | 事件流端点 | `/global/event`（SSE）；`/api/event` 也返回 200 SSE | `/api/event`（SSE）；`/global/event` 返回 200 `text/html`（SPA 回退） |
@@ -32,7 +32,7 @@
 ### 1. `Dockerfile`
 
 - 定义 `ARG OPENCODE_MAJOR=1`，并为两个大版本分别锁定版本号
-  （`OPENCODE_VERSION_V1=1.19.5`、`OPENCODE_VERSION_V2=2.2.5`）。
+  （`OPENCODE_VERSION_V1=1.19.6`、`OPENCODE_VERSION_V2=2.6.6`）。
 - 安装阶段根据 `OPENCODE_MAJOR` 选择安装脚本与版本（`2` 使用 `/v2/install`，其余使用
   `/install`）。
 - `/entrypoint.sh` 在运行时通过 `opencode --version` 检测已安装的大版本，自动选择启动
@@ -48,7 +48,7 @@
 - 只要解析到了容器密码，发往容器的请求都会带上
   `Authorization: Basic base64("opencode:" + opencodePassword)`，满足 v2 对 `/api/*`
   （含 `/api/event`）的认证要求。
-- 事件类型按 `event.type ?? event.data?.type ?? event.payload?.type` 读取。v2.2.5 将
+- 事件类型按 `event.type ?? event.data?.type ?? event.payload?.type` 读取。v2.6.6 将
   `type` 放在 SSE JSON 帧的**顶层**而非 `data` 内；优先读取 `event.type` 可同时兼容两个
   大版本的活跃续期。
 - 活跃超时续期（`renewActivityTimeout()`）对 v1 的 `session.updated` 与 v2 的
@@ -82,7 +82,7 @@
 ## 验证记录
 
 1. `docker build --build-arg OPENCODE_MAJOR=2`：镜像内 `opencode --version` 输出
-   `v2.2.5`。
+   `v2.6.6`。
 2. 直接运行容器：`curl -u opencode:$PW /api/info` 返回 `200`，`/api/event` 持续输出 SSE
    帧，`/api/health` 按预期返回 `404`。
 3. `pnpm dev`（`wrangler dev`，`image_vars.OPENCODE_MAJOR = "2"`）：
@@ -109,6 +109,8 @@
 - **v2 没有 `/api/health`。** 外部健康检查请改用 `/api/info`。
 - **v2 事件名可能随版本演进。** 升级 `OPENCODE_VERSION_V2` 时需复核
   `src/container.ts` 中的 `ACTIVITY_EVENTS`。
+- **v2.6+ 的 Web UI 需要支持 JSPI 的浏览器。** 内嵌的 `opencode serve` 页面需要
+  Chrome/Edge 137+、Firefox 153+、Safari 27+（或 iOS/iPadOS 27+）；旧浏览器无法加载。
 - **受限构建网络。** 在需要代理才能出网的主机上构建时，需传入 `HTTP_PROXY` /
   `HTTPS_PROXY` 构建参数（或使用 `docker build --network host`），否则 `apt` 或
   OpenCode 安装脚本下载会失败。
