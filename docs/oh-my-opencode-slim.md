@@ -72,7 +72,7 @@ never overwritten.
 ### Project-level override
 
 The plugin also reads `<project>/.opencode/oh-my-opencode-slim.jsonc`, which
-takes precedence over the user config above. Verified on OpenCode 2.2.5 with
+takes precedence over the user config above. Verified on OpenCode 2.6.6 with
 plugin 3.0.7: a project file setting `orchestrator` to `gpt-6.1-sol` and
 `disabled_agents: ["explorer"]` won over a conflicting user config, and
 `/api/agent` reflected it.

@@ -26,7 +26,7 @@ OpenCode 的模型调用与工具执行是两件事。
 - 真正迁移的是 shell、项目文件、工具链、插件、会话数据，以及这些进程持有的权限。
 - 当前镜像是 Debian 系 Linux，包含 Node.js、Python 和 OpenCode，不是你的 Arch 环境
   （[`Dockerfile`](../Dockerfile)，第 1、9–12、27–49、200–219 行）。
-- 当前配置为 OpenCode v2.2.5、单容器、1 vCPU、4 GiB 内存、8192 MB 临时磁盘，容器区域约束为
+- 当前配置为 OpenCode v2.6.6、单容器、1 vCPU、4 GiB 内存、8192 MB 临时磁盘，容器区域约束为
   `wnam`，Worker placement 为 `aws:us-west-2`
   （[`wrangler.jsonc`](../wrangler.jsonc)，第 18–38 行）。
 

@@ -64,7 +64,7 @@ $EDITOR /root/s3/.opencode/config/opencode/oh-my-opencode-slim.json
 ### 项目级覆盖
 
 插件还会读取 `<项目>/.opencode/oh-my-opencode-slim.jsonc`，优先级高于上面的用户配置。已在
-OpenCode 2.2.5 + 插件 3.0.7 上验证：项目文件把 `orchestrator` 设为 `gpt-6.1-sol`、
+OpenCode 2.6.6 + 插件 3.0.7 上验证：项目文件把 `orchestrator` 设为 `gpt-6.1-sol`、
 `disabled_agents: ["explorer"]`，即使全局配置写了相反的值，`/api/agent` 仍以项目配置为准。
 
 ### Provider 凭据

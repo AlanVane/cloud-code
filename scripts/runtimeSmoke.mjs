@@ -8,7 +8,7 @@
 // calls are ever made; sessions are created empty (title only).
 //
 // Contracts pinned from docs/local-e2e.md, docs/oh-my-opencode-slim.md and the
-// pinned OpenCode 2.2.5 release:
+// pinned OpenCode 2.6.6 release:
 //   - GET /api/info -> { version, pid, ... } at the top level (no ready field).
 //   - GET /api/agent -> { location, data: [{ id, ... }] }; the plugin-loaded
 //     sentinel is the agent id "orchestrator" (oh-my-opencode-slim). Archive
@@ -27,7 +27,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const EXPECTED_VERSION = '2.2.5'
+const EXPECTED_VERSION = '2.6.6'
 const IMAGE = process.env.SMOKE_IMAGE ?? 'cloud-code:ci-v2'
 const CONTAINER_PORT = 2633
 const WORKER_PORT = 8787
@@ -667,9 +667,9 @@ function runSelfTest() {
     'asset extraction skips non JS/CSS',
   )
 
-  expect(isExpectedVersion('2.2.5') && isExpectedVersion('v2.2.5'), 'version check accepts 2.2.5')
+  expect(isExpectedVersion('2.6.6') && isExpectedVersion('v2.6.6'), 'version check accepts 2.6.6')
   expect(
-    !isExpectedVersion('2.2.50') && !isExpectedVersion('2.2.4'),
+    !isExpectedVersion('2.6.60') && !isExpectedVersion('2.6.5'),
     'version check rejects neighbours',
   )
 

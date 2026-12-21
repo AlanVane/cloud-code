@@ -12,9 +12,9 @@ defaults to v1 (`ARG OPENCODE_MAJOR=1`).
 Run OpenCode v2 (`opencode serve`) inside the container while keeping the v1
 (`opencode web`) path working and switchable via a single build argument.
 
-## Measured differences (v1.19.5 vs v2.2.5)
+## Measured differences (v1.19.6 vs v2.6.6)
 
-| Area            | v1 (`1.19.5`)                                              | v2 (`2.2.5`)                                                                 |
+| Area            | v1 (`1.19.6`)                                              | v2 (`2.6.6`)                                                                 |
 | --------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | Start command   | `opencode web --port 2633 --hostname 0.0.0.0`              | `opencode serve --hostname 0.0.0.0 --port 2633` (no `web` command)           |
 | Event endpoint  | `/global/event` ( SSE ); `/api/event` also returns 200 SSE | `/api/event` ( SSE ); `/global/event` returns 200 `text/html` (SPA fallback) |
@@ -33,7 +33,7 @@ Both installers accept `--version` and `--no-modify-path` and install to
 ### 1. `Dockerfile`
 
 - `ARG OPENCODE_MAJOR=1`, plus one pinned release per major
-  (`OPENCODE_VERSION_V1=1.19.5`, `OPENCODE_VERSION_V2=2.2.5`).
+  (`OPENCODE_VERSION_V1=1.19.6`, `OPENCODE_VERSION_V2=2.6.6`).
 - The install step selects the installer URL and version from `OPENCODE_MAJOR`
   (`/v2/install` for `2`, `/install` otherwise).
 - `/entrypoint.sh` detects the installed major at runtime (`opencode --version`) and
@@ -52,7 +52,7 @@ Both installers accept `--version` and `--no-modify-path` and install to
   whenever `opencodePassword` is available, because v2 rejects unauthenticated
   `/api/*` requests (including `/api/event`).
 - Event type is resolved as `event.type ?? event.data?.type ?? event.payload?.type`.
-  v2.2.5 places `type` at the top level of the SSE JSON frame rather than inside
+  v2.6.6 places `type` at the top level of the SSE JSON frame rather than inside
   `data`; checking `event.type` first ensures activity renewal works on both majors.
 - Activity timeout renewal triggers immediately on `session.updated` (v1) and
   `session.created`, `session.execution.started`, `session.renamed` (v2), and on a
@@ -88,7 +88,7 @@ Both installers accept `--version` and `--no-modify-path` and install to
 ## Validation
 
 1. `docker build --build-arg OPENCODE_MAJOR=2` → `opencode --version` reports
-   `v2.2.5` inside the image.
+   `v2.6.6` inside the image.
 2. Direct container run: `curl -u opencode:$PW /api/info` returns `200`, `/api/event`
    streams SSE frames, and `/api/health` returns `404` as expected.
 3. `pnpm dev` (`wrangler dev` with `image_vars.OPENCODE_MAJOR = "2"`):
@@ -118,6 +118,9 @@ For a copy-pasteable walkthrough of steps 2–4 on a local machine, see
 - **No `/api/health` on v2.** External monitors must check `/api/info` instead.
 - **v2 event names may evolve.** Re-verify `ACTIVITY_EVENTS` in `src/container.ts` when
   bumping `OPENCODE_VERSION_V2`.
+- **v2.6+ Web UI needs a JSPI-capable browser.** The embedded `opencode serve` UI
+  requires Chrome/Edge 137+, Firefox 153+, Safari 27+, or iOS/iPadOS 27+; older
+  browsers cannot load it.
 - **Restricted build networks.** On hosts behind an outbound proxy, pass
   `HTTP_PROXY` / `HTTPS_PROXY` build args (or `docker build --network host`), otherwise
   `apt` or the OpenCode installer download may fail.
