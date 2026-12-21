@@ -12,7 +12,8 @@
 //   - GET /api/info -> { version, pid, ... } at the top level (no ready field).
 //   - GET /api/agent -> { location, data: [{ id, ... }] }; the plugin-loaded
 //     sentinel is the agent id "orchestrator" (oh-my-opencode-slim). Archive
-//     presence alone never counts as "plugin loaded".
+//     presence alone never counts as "plugin loaded"; v2.6+ loads plugins
+//     asynchronously after startup, so poll before asserting.
 //   - GET /api/plugin (experimental) -> { location, data: [{ source: { type,
 //     path }, state: { status } }] }; used as an optional stronger check only.
 //   - SSE /api/event: first frame is `server.connected`; POST /api/session
@@ -40,6 +41,7 @@ const SMOKE_TITLE = 'runtime-smoke'
 const READY_TIMEOUT_MS = 120_000
 const WORKER_READY_TIMEOUT_MS = 180_000
 const EVENT_TIMEOUT_MS = 60_000
+const PLUGIN_READY_TIMEOUT_MS = 30_000
 const RENEW_TIMEOUT_MS = 30_000
 const POLL_MS = 500
 
@@ -414,7 +416,14 @@ async function smokeContainer() {
       grep.status === 0 && Number(grep.stdout.trim()) > 0,
       'container: plugin registered in opencode.json',
     )
-    const agents = await http(`${base}/api/agent`, { auth })
+    // OpenCode 2.6+ loads plugins asynchronously after the server is ready, so
+    // poll until the plugin's sentinel agent appears.
+    const agentDeadline = Date.now() + PLUGIN_READY_TIMEOUT_MS
+    let agents = await http(`${base}/api/agent`, { auth })
+    while (!hasAgent(agents.json, 'orchestrator') && Date.now() < agentDeadline) {
+      await sleep(POLL_MS)
+      agents = await http(`${base}/api/agent`, { auth })
+    }
     const agentIds = Array.isArray(agents.json?.data)
       ? agents.json.data.map((agent) => agent?.id)
       : []
