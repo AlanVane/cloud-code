@@ -42,6 +42,9 @@ pnpm start
 
 This command will start `wrangler dev`, simulating the Cloudflare Workers environment.
 
+To bind host skills or commands directories into the local container, see
+[docs/local-skill-mount.zh-CN.md](docs/local-skill-mount.zh-CN.md).
+
 ### Generate Type Definitions
 
 If you modify the bindings in `wrangler.jsonc`, you need to regenerate the type files:

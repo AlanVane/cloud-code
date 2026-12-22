@@ -166,6 +166,11 @@ dist
 !.env.example
 .wrangler/
 
+# Local container mount configs
+
+mounts/*.json
+mounts/.dev.mounts.json
+
 # The container plugin bundle is npm-based; keep its lockfile even if a global
 # ignore rule excludes package-lock.json.
 !docker/opencode-plugins/package-lock.json

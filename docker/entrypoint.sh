@@ -6,6 +6,7 @@ WORKSPACE_DIR="$MOUNT_POINT/workspace"
 XDG_DIR="$MOUNT_POINT/.opencode"
 GLOBAL_CONFIG_DIR="$XDG_DIR/config/opencode"
 CONFIG_INIT_DIR="/opt/config-init/opencode"
+HOST_COMMANDS_DIR="/root/.agents/commands"
 
 # Bundled orchestration plugin (v2 images only).
 PLUGIN_ARCHIVE="/opt/opencode-plugins.tar.zst"
@@ -26,6 +27,24 @@ setup_workspace() {
             cp "$CONFIG_INIT_DIR/$file" "$GLOBAL_CONFIG_DIR/" 2>/dev/null && echo "[INFO] Initialized $file" || true
         fi
     done
+}
+
+# Expose mounted commands from ~/.agents/commands to OpenCode.
+# OpenCode scans ~/.agents/skills directly, but commands must live under the
+# global config directory's commands/ directory.
+link_host_commands() {
+    [ -d "$HOST_COMMANDS_DIR" ] || return 0
+
+    if [ -e "$GLOBAL_CONFIG_DIR/commands" ] && [ ! -L "$GLOBAL_CONFIG_DIR/commands" ]; then
+        echo "[WARN] $GLOBAL_CONFIG_DIR/commands exists; skipping mounted commands link"
+        return 0
+    fi
+
+    if ln -sfn "$HOST_COMMANDS_DIR" "$GLOBAL_CONFIG_DIR/commands"; then
+        echo "[INFO] Linked mounted commands: $HOST_COMMANDS_DIR -> $GLOBAL_CONFIG_DIR/commands"
+    else
+        echo "[WARN] Failed to link mounted commands: $HOST_COMMANDS_DIR"
+    fi
 }
 
 # Cloudflare containers start from the image on every wake, so the plugin bundle
@@ -77,6 +96,7 @@ else
 fi
 
 setup_workspace
+link_host_commands
 extract_plugins
 register_plugin
 
