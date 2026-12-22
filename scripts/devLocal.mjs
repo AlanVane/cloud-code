@@ -24,7 +24,11 @@ const CONFIG_FILE = join(PROJECT_ROOT, 'mounts', '.dev.mounts.json')
 const DEFAULT_IMAGE_PREFIX = 'cloudflare-dev/agentcontainer:'
 
 function isOverlappingTarget(left, right) {
-  return left === right || left.startsWith(`${right}/`) || right.startsWith(`${left}/`)
+  return (
+    left === right ||
+    left.startsWith(`${right}/`) ||
+    right.startsWith(`${left}/`)
+  )
 }
 
 function expandHome(value) {
@@ -94,7 +98,9 @@ function loadMounts() {
 
     const expandedSource = expandHome(entry.Source)
     if (!isAbsolute(expandedSource)) {
-      throw new Error(`${label}.Source must be absolute or start with "~/": ${entry.Source}`)
+      throw new Error(
+        `${label}.Source must be absolute or start with "~/": ${entry.Source}`,
+      )
     }
     let sourceStat
     try {
@@ -117,11 +123,18 @@ function loadMounts() {
 
     for (const existing of mounts) {
       if (isOverlappingTarget(existing.Target, target)) {
-        throw new Error(`${label}.Target overlaps another mount: ${existing.Target} and ${target}`)
+        throw new Error(
+          `${label}.Target overlaps another mount: ${existing.Target} and ${target}`,
+        )
       }
     }
 
-    mounts.push({ Type: 'bind', Source: source, Target: target, ReadOnly: readOnly })
+    mounts.push({
+      Type: 'bind',
+      Source: source,
+      Target: target,
+      ReadOnly: readOnly,
+    })
   }
 
   return mounts
@@ -157,11 +170,15 @@ function resolveDockerSocketPath() {
 
   if (!dockerHost) {
     dockerHost =
-      process.platform === 'win32' ? '//./pipe/docker_engine' : 'unix:///var/run/docker.sock'
+      process.platform === 'win32'
+        ? '//./pipe/docker_engine'
+        : 'unix:///var/run/docker.sock'
   }
 
   if (!dockerHost.startsWith('unix://')) {
-    throw new Error(`Local container mounts require a Unix Docker socket, got: ${dockerHost}`)
+    throw new Error(
+      `Local container mounts require a Unix Docker socket, got: ${dockerHost}`,
+    )
   }
 
   const socketPath = dockerHost.slice('unix://'.length)
@@ -181,11 +198,15 @@ function chooseProxySocketPath() {
 }
 
 function runWrangler(extraEnv, onExit) {
-  const child = spawn('pnpm', ['exec', 'wrangler', 'dev', ...process.argv.slice(2)], {
-    cwd: PROJECT_ROOT,
-    stdio: 'inherit',
-    env: { ...process.env, ...extraEnv },
-  })
+  const child = spawn(
+    'pnpm',
+    ['exec', 'wrangler', 'dev', ...process.argv.slice(2)],
+    {
+      cwd: PROJECT_ROOT,
+      stdio: 'inherit',
+      env: { ...process.env, ...extraEnv },
+    },
+  )
 
   let exitHandled = false
   const finish = (code, signal) => {
@@ -195,7 +216,8 @@ function runWrangler(extraEnv, onExit) {
     exitHandled = true
     onExit?.()
     if (signal) {
-      const signalCode = signal === 'SIGINT' ? 130 : signal === 'SIGTERM' ? 143 : 1
+      const signalCode =
+        signal === 'SIGINT' ? 130 : signal === 'SIGTERM' ? 143 : 1
       process.exit(signalCode)
     }
     process.exit(code ?? 1)
@@ -221,7 +243,9 @@ async function main() {
   try {
     mounts = loadMounts()
   } catch (error) {
-    console.error(`[mount] ${error instanceof Error ? error.message : String(error)}`)
+    console.error(
+      `[mount] ${error instanceof Error ? error.message : String(error)}`,
+    )
     process.exit(1)
   }
 
@@ -249,10 +273,14 @@ async function main() {
       socketPath,
       dockerSocketPath,
       mounts,
-      imagePrefixes: [process.env.DOCKER_MOUNT_IMAGE_PREFIX ?? DEFAULT_IMAGE_PREFIX],
+      imagePrefixes: [
+        process.env.DOCKER_MOUNT_IMAGE_PREFIX ?? DEFAULT_IMAGE_PREFIX,
+      ],
     })
   } catch (error) {
-    console.error(`[mount] ${error instanceof Error ? error.message : String(error)}`)
+    console.error(
+      `[mount] ${error instanceof Error ? error.message : String(error)}`,
+    )
     process.exit(1)
   }
 
@@ -275,7 +303,10 @@ async function main() {
     }
   }
 
-  runWrangler({ DOCKER_HOST: proxyUrl, WRANGLER_DOCKER_HOST: proxyUrl }, cleanup)
+  runWrangler(
+    { DOCKER_HOST: proxyUrl, WRANGLER_DOCKER_HOST: proxyUrl },
+    cleanup,
+  )
 }
 
 main()

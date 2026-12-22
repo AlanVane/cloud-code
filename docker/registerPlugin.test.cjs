@@ -25,7 +25,9 @@ function makeTmp(t, files = {}) {
 // Spawn with an argv array (no shell) so the helper's process.exit stays in
 // the child and cannot terminate the test runner.
 function runHelper(file, entry = ENTRY) {
-  return spawnSync(process.execPath, [HELPER, file, entry], { encoding: 'utf8' })
+  return spawnSync(process.execPath, [HELPER, file, entry], {
+    encoding: 'utf8',
+  })
 }
 
 test('missing config file creates plugins array with the entry', (t) => {
@@ -43,8 +45,11 @@ test('missing config file creates plugins array with the entry', (t) => {
 test('preserves unknown fields and existing plugins, appends entry', (t) => {
   const dir = makeTmp(t, {
     'opencode.json':
-      JSON.stringify({ theme: 'dark', permission: 'allow', plugins: ['./other.js'] }, null, 2) +
-      '\n',
+      JSON.stringify(
+        { theme: 'dark', permission: 'allow', plugins: ['./other.js'] },
+        null,
+        2,
+      ) + '\n',
   })
   const file = path.join(dir, 'opencode.json')
   const res = runHelper(file)
@@ -85,13 +90,17 @@ test('invalid JSON warns, exits 0 and leaves file untouched', (t) => {
   const file = path.join(dir, 'opencode.json')
   const res = runHelper(file)
   assert.strictEqual(res.status, 0)
-  assert.match(res.stderr, /\[WARN\] .* is not valid JSON, leaving it untouched/)
+  assert.match(
+    res.stderr,
+    /\[WARN\] .* is not valid JSON, leaving it untouched/,
+  )
   assert.strictEqual(fs.readFileSync(file, 'utf8'), content)
 })
 
 test('non-array plugins is replaced with [entry] (current behavior)', (t) => {
   const dir = makeTmp(t, {
-    'opencode.json': JSON.stringify({ plugins: { weird: true }, keep: 1 }, null, 2) + '\n',
+    'opencode.json':
+      JSON.stringify({ plugins: { weird: true }, keep: 1 }, null, 2) + '\n',
   })
   const file = path.join(dir, 'opencode.json')
   const res = runHelper(file)
