@@ -2,6 +2,7 @@
 .gitignore
 .vscode
 .wrangler
+mounts
 
 node_modules
 

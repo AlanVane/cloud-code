@@ -41,6 +41,9 @@ pnpm start
 
 该命令会启动 `wrangler dev`，模拟 Cloudflare Workers 环境。
 
+如需在本地运行时把宿主机的 skills 或 commands 目录挂载进容器，见
+[docs/local-skill-mount.zh-CN.md](docs/local-skill-mount.zh-CN.md)。
+
 ### 生成类型定义
 
 如果你修改了 `wrangler.jsonc` 中的 bindings，需要重新生成类型文件：
