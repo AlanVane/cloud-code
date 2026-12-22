@@ -17,7 +17,10 @@ function isContainerCreate(req) {
 }
 
 function matchesImage(image, imagePrefixes) {
-  return typeof image === 'string' && imagePrefixes.some((prefix) => image.startsWith(prefix))
+  return (
+    typeof image === 'string' &&
+    imagePrefixes.some((prefix) => image.startsWith(prefix))
+  )
 }
 
 function injectMounts(createBody, options) {
@@ -75,7 +78,9 @@ function readBody(req) {
     })
     req.on('end', () => resolve(Buffer.concat(chunks)))
     req.on('error', reject)
-    req.on('aborted', () => reject(new Error('Client aborted container create request')))
+    req.on('aborted', () =>
+      reject(new Error('Client aborted container create request')),
+    )
   })
 }
 
@@ -90,7 +95,13 @@ function forwardError(res, error) {
 }
 
 export async function startDockerMountProxy(options) {
-  const { socketPath, dockerSocketPath, mounts, imagePrefixes, log = console.log } = options
+  const {
+    socketPath,
+    dockerSocketPath,
+    mounts,
+    imagePrefixes,
+    log = console.log,
+  } = options
 
   mkdirSync(dirname(socketPath), { recursive: true })
   if (existsSync(socketPath)) {

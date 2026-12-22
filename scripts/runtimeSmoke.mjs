@@ -25,7 +25,13 @@
 // intentionally not tested: without S3 config the entrypoint uses local mode.
 
 import { spawn, spawnSync } from 'node:child_process'
-import { createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import {
+  createWriteStream,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
 
 const EXPECTED_VERSION = '2.6.6'
@@ -52,8 +58,10 @@ const LOG_DIR = join(
 const failures = []
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
-const basic = (user, password) => `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`
-const eventType = (event) => event?.type ?? event?.data?.type ?? event?.payload?.type
+const basic = (user, password) =>
+  `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}`
+const eventType = (event) =>
+  event?.type ?? event?.data?.type ?? event?.payload?.type
 
 function check(ok, label) {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}`)
@@ -82,7 +90,10 @@ function dockerLogs(name) {
   return `${res.stdout ?? ''}${res.stderr ?? ''}`
 }
 
-async function http(url, { method = 'GET', auth, headers = {}, body, timeoutMs = 15_000 } = {}) {
+async function http(
+  url,
+  { method = 'GET', auth, headers = {}, body, timeoutMs = 15_000 } = {},
+) {
   try {
     const res = await fetch(url, {
       method,
@@ -97,9 +108,20 @@ async function http(url, { method = 'GET', auth, headers = {}, body, timeoutMs =
     } catch {
       json = undefined
     }
-    return { status: res.status, contentType: res.headers.get('content-type') ?? '', text, json }
+    return {
+      status: res.status,
+      contentType: res.headers.get('content-type') ?? '',
+      text,
+      json,
+    }
   } catch (error) {
-    return { status: 0, contentType: '', text: '', json: undefined, error: String(error) }
+    return {
+      status: 0,
+      contentType: '',
+      text: '',
+      json: undefined,
+      error: String(error),
+    }
   }
 }
 
@@ -163,7 +185,9 @@ function extractSessionId(json) {
 }
 
 function hasAgent(json, id) {
-  return Array.isArray(json?.data) && json.data.some((agent) => agent?.id === id)
+  return (
+    Array.isArray(json?.data) && json.data.some((agent) => agent?.id === id)
+  )
 }
 
 function isExpectedVersion(version) {
@@ -193,7 +217,11 @@ async function waitForReady(base, auth, timeoutMs, keepWaiting) {
       return { ready: false, response: last, aborted: true }
     }
     last = await http(`${base}/api/info`, { auth })
-    if (last.status === 200 && last.json && typeof last.json.version === 'string') {
+    if (
+      last.status === 200 &&
+      last.json &&
+      typeof last.json.version === 'string'
+    ) {
       return { ready: true, response: last, aborted: false }
     }
     await sleep(POLL_MS)
@@ -213,8 +241,14 @@ async function pollFor(predicate, timeoutMs) {
 }
 
 function checkInfoContract(response, label) {
-  check(response.json !== undefined, `${label}: /api/info returns JSON, not SPA fallback`)
-  check(!response.contentType.includes('text/html'), `${label}: /api/info is not text/html`)
+  check(
+    response.json !== undefined,
+    `${label}: /api/info returns JSON, not SPA fallback`,
+  )
+  check(
+    !response.contentType.includes('text/html'),
+    `${label}: /api/info is not text/html`,
+  )
   check(
     isExpectedVersion(response.json?.version),
     `${label}: /api/info version is ${EXPECTED_VERSION}`,
@@ -223,7 +257,10 @@ function checkInfoContract(response, label) {
 
 async function checkAuthNegatives(base, wrongAuth, label) {
   const missing = await http(`${base}/api/info`)
-  check(missing.status === 401, `${label}: /api/info without credentials is 401`)
+  check(
+    missing.status === 401,
+    `${label}: /api/info without credentials is 401`,
+  )
   const wrong = await http(`${base}/api/info`, { auth: wrongAuth })
   check(wrong.status === 401, `${label}: /api/info with wrong password is 401`)
 }
@@ -238,7 +275,12 @@ async function checkHtmlAssets(base, auth, label) {
     return
   }
   const assets = extractAssets(root.text).slice(0, 8)
-  if (!check(assets.length > 0, `${label}: root HTML references a JS/CSS entrypoint`)) {
+  if (
+    !check(
+      assets.length > 0,
+      `${label}: root HTML references a JS/CSS entrypoint`,
+    )
+  ) {
     return
   }
   const rootUrl = new URL(base)
@@ -256,7 +298,10 @@ async function checkHtmlAssets(base, auth, label) {
       fetchedOk += 1
     }
   }
-  check(fetchedOk > 0, `${label}: at least one same-origin JS/CSS asset fetched successfully`)
+  check(
+    fetchedOk > 0,
+    `${label}: at least one same-origin JS/CSS asset fetched successfully`,
+  )
 }
 
 async function checkSseSession(base, auth, label) {
@@ -269,13 +314,18 @@ async function checkSseSession(base, auth, label) {
     try {
       res = await fetch(`${base}/api/event`, {
         headers: { Authorization: auth, Accept: 'text/event-stream' },
-        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(EVENT_TIMEOUT_MS)]),
+        signal: AbortSignal.any([
+          controller.signal,
+          AbortSignal.timeout(EVENT_TIMEOUT_MS),
+        ]),
       })
     } catch (error) {
       check(false, `${label}: /api/event reachable (${error})`)
       return
     }
-    const sseOk = res.ok && (res.headers.get('content-type') ?? '').includes('text/event-stream')
+    const sseOk =
+      res.ok &&
+      (res.headers.get('content-type') ?? '').includes('text/event-stream')
     if (!check(sseOk, `${label}: /api/event is a text/event-stream`)) {
       return
     }
@@ -305,7 +355,10 @@ async function checkSseSession(base, auth, label) {
       body: JSON.stringify({ title: SMOKE_TITLE }),
       timeoutMs: 20_000,
     })
-    check(created.status === 200, `${label}: POST /api/session {title} returns 200`)
+    check(
+      created.status === 200,
+      `${label}: POST /api/session {title} returns 200`,
+    )
     const postSessionId = extractSessionId(created.json)
 
     const deadline = Date.now() + EVENT_TIMEOUT_MS
@@ -313,7 +366,8 @@ async function checkSseSession(base, auth, label) {
     let createdEvent = null
     while (Date.now() < deadline) {
       first ??= events[0] ?? null
-      createdEvent ??= events.find((event) => eventType(event) === 'session.created') ?? null
+      createdEvent ??=
+        events.find((event) => eventType(event) === 'session.created') ?? null
       if (first && createdEvent) {
         break
       }
@@ -326,14 +380,21 @@ async function checkSseSession(base, auth, label) {
         `${label}: first SSE frame is server.connected`,
       )
     }
-    if (check(Boolean(createdEvent), `${label}: session.created emitted after POST /api/session`)) {
+    if (
+      check(
+        Boolean(createdEvent),
+        `${label}: session.created emitted after POST /api/session`,
+      )
+    ) {
       if (postSessionId) {
         check(
           JSON.stringify(createdEvent).includes(postSessionId),
           `${label}: session.created carries the created session id`,
         )
       } else {
-        info(`${label}: session id not exposed by the POST response; id assertion skipped`)
+        info(
+          `${label}: session id not exposed by the POST response; id assertion skipped`,
+        )
       }
     }
   } finally {
@@ -367,7 +428,10 @@ async function smokeContainer() {
       60_000,
     )
     if (
-      !check(run.status === 0 && run.stdout.trim().length > 0, `container started from ${IMAGE}`)
+      !check(
+        run.status === 0 && run.stdout.trim().length > 0,
+        `container started from ${IMAGE}`,
+      )
     ) {
       info(`docker run output: ${run.stdout}${run.stderr}`)
       return
@@ -377,7 +441,12 @@ async function smokeContainer() {
 
     const portRes = docker(['port', name, `${CONTAINER_PORT}/tcp`])
     const port = Number(portRes.stdout.trim().split(':').pop())
-    if (!check(Number.isInteger(port) && port > 0, 'ephemeral port published on 127.0.0.1')) {
+    if (
+      !check(
+        Number.isInteger(port) && port > 0,
+        'ephemeral port published on 127.0.0.1',
+      )
+    ) {
       return
     }
     const base = `http://127.0.0.1:${port}`
@@ -385,7 +454,10 @@ async function smokeContainer() {
     const readyResult = await waitForReady(base, auth, READY_TIMEOUT_MS)
     ready = readyResult.ready
     if (
-      !check(ready, `container /api/info ready within ${READY_TIMEOUT_MS / 1000}s (opencode:dummy)`)
+      !check(
+        ready,
+        `container /api/info ready within ${READY_TIMEOUT_MS / 1000}s (opencode:dummy)`,
+      )
     ) {
       info(
         `last response: status=${readyResult.response?.status} error=${readyResult.response?.error ?? ''}`,
@@ -393,7 +465,11 @@ async function smokeContainer() {
       return
     }
     checkInfoContract(readyResult.response, 'container')
-    await checkAuthNegatives(base, basic('opencode', 'wrong-password'), 'container')
+    await checkAuthNegatives(
+      base,
+      basic('opencode', 'wrong-password'),
+      'container',
+    )
     await checkHtmlAssets(base, auth, 'container')
     await checkSseSession(base, auth, 'container')
 
@@ -420,7 +496,10 @@ async function smokeContainer() {
     // poll until the plugin's sentinel agent appears.
     const agentDeadline = Date.now() + PLUGIN_READY_TIMEOUT_MS
     let agents = await http(`${base}/api/agent`, { auth })
-    while (!hasAgent(agents.json, 'orchestrator') && Date.now() < agentDeadline) {
+    while (
+      !hasAgent(agents.json, 'orchestrator') &&
+      Date.now() < agentDeadline
+    ) {
       await sleep(POLL_MS)
       agents = await http(`${base}/api/agent`, { auth })
     }
@@ -446,7 +525,9 @@ async function smokeContainer() {
           'container: /api/plugin reports oh-my-opencode-slim active',
         )
       } else {
-        info('container: /api/plugin lists no oh-my-opencode-slim entry (id optional)')
+        info(
+          'container: /api/plugin lists no oh-my-opencode-slim entry (id optional)',
+        )
       }
     } else {
       info(
@@ -484,7 +565,10 @@ async function smokeContainer() {
         )
       }
       const finalLogs = dockerLogs(name)
-      check(finalLogs.includes('[INFO] Shutting down...'), 'entrypoint cleanup started on stop')
+      check(
+        finalLogs.includes('[INFO] Shutting down...'),
+        'entrypoint cleanup started on stop',
+      )
       check(
         finalLogs.includes('Cleanup complete'),
         'entrypoint cleanup end marker observed (tail completed)',
@@ -504,8 +588,15 @@ async function smokeWorker() {
   console.log('\n=== phase B: wrangler dev (Worker -> DO -> container) ===')
   const base = `http://127.0.0.1:${WORKER_PORT}`
   const gateAuth = basic(GATE_USER, GATE_PASSWORD)
-  if (!check(!existsSync('.dev.vars'), 'worktree has no .dev.vars (dummy --var only)')) {
-    info('remove or rename .dev.vars before this smoke; refusing to mix config sources')
+  if (
+    !check(
+      !existsSync('.dev.vars'),
+      'worktree has no .dev.vars (dummy --var only)',
+    )
+  ) {
+    info(
+      'remove or rename .dev.vars before this smoke; refusing to mix config sources',
+    )
     return
   }
 
@@ -587,7 +678,8 @@ async function smokeWorker() {
     await checkSseSession(base, gateAuth, 'worker')
 
     // The DO prints this when its own event stream sees session.created.
-    const renewSeen = () => wranglerOut.includes('Renewed container activity timeout')
+    const renewSeen = () =>
+      wranglerOut.includes('Renewed container activity timeout')
     let renewed = await pollFor(renewSeen, RENEW_TIMEOUT_MS)
     if (!renewed) {
       info('worker: renew log not seen yet; creating one more empty session')
@@ -600,7 +692,10 @@ async function smokeWorker() {
       })
       renewed = await pollFor(renewSeen, RENEW_TIMEOUT_MS)
     }
-    check(renewed, "worker: stdout shows 'Renewed container activity timeout' for session.created")
+    check(
+      renewed,
+      "worker: stdout shows 'Renewed container activity timeout' for session.created",
+    )
   } finally {
     // Kill only the process group we spawned, then verify it exited.
     if (exitResult === null && child.pid) {
@@ -609,7 +704,10 @@ async function smokeWorker() {
       } catch {
         // Already gone
       }
-      const first = await Promise.race([exitPromise, sleep(20_000).then(() => null)])
+      const first = await Promise.race([
+        exitPromise,
+        sleep(20_000).then(() => null),
+      ])
       if (!first) {
         try {
           process.kill(-child.pid, 'SIGKILL')
@@ -618,7 +716,9 @@ async function smokeWorker() {
         }
       }
     }
-    const final = exitResult ?? (await Promise.race([exitPromise, sleep(10_000).then(() => null)]))
+    const final =
+      exitResult ??
+      (await Promise.race([exitPromise, sleep(10_000).then(() => null)]))
     if (final?.error) {
       info(`wrangler spawn error: ${final.error}`)
     } else {
@@ -649,7 +749,9 @@ function runSelfTest() {
 
   const events = []
   const parser = createSseParser((event) => events.push(event))
-  parser.push('data: {"id":"1","type":"server.connected","data":{}}\n\ndata: {"id"')
+  parser.push(
+    'data: {"id":"1","type":"server.connected","data":{}}\n\ndata: {"id"',
+  )
   parser.push(':2,"type":"session.created","data":{"id":"s1"}}\n\n')
   parser.end()
   expect(
@@ -664,11 +766,15 @@ function runSelfTest() {
   splitParser.push(': ping\n\ndata: {"type":"a"}\n')
   splitParser.push('\ndata: {"type":"b"}\r\n\r\n')
   splitParser.end()
-  expect(split.length === 2 && split[1].type === 'b', 'SSE parser ignores comments and CRLF')
+  expect(
+    split.length === 2 && split[1].type === 'b',
+    'SSE parser ignores comments and CRLF',
+  )
 
   expect(
-    JSON.stringify(extractAssets('<script src="/a.js"></script><link href="/a.css">')) ===
-      '["/a.js","/a.css"]',
+    JSON.stringify(
+      extractAssets('<script src="/a.js"></script><link href="/a.css">'),
+    ) === '["/a.js","/a.css"]',
     'asset extraction finds JS and CSS entrypoints',
   )
   expect(
@@ -676,23 +782,34 @@ function runSelfTest() {
     'asset extraction skips non JS/CSS',
   )
 
-  expect(isExpectedVersion('2.6.6') && isExpectedVersion('v2.6.6'), 'version check accepts 2.6.6')
+  expect(
+    isExpectedVersion('2.6.6') && isExpectedVersion('v2.6.6'),
+    'version check accepts 2.6.6',
+  )
   expect(
     !isExpectedVersion('2.6.60') && !isExpectedVersion('2.6.5'),
     'version check rejects neighbours',
   )
 
   expect(extractSessionId({ id: 's2' }) === 's2', 'session id from top level')
-  expect(extractSessionId({ data: { id: 's3' } }) === 's3', 'session id from data')
+  expect(
+    extractSessionId({ data: { id: 's3' } }) === 's3',
+    'session id from data',
+  )
   expect(extractSessionId({}) === undefined, 'session id absent -> undefined')
 
-  expect(hasAgent({ data: [{ id: 'orchestrator' }] }, 'orchestrator'), 'agent sentinel matches')
+  expect(
+    hasAgent({ data: [{ id: 'orchestrator' }] }, 'orchestrator'),
+    'agent sentinel matches',
+  )
   expect(
     !hasAgent({ data: [{ id: 'fixer' }] }, 'orchestrator'),
     'agent sentinel rejects missing id',
   )
 
-  const scan = scanStartupLog('[WARN] Incomplete S3 config\n[ERROR] S3 mount failed\nFATAL boom')
+  const scan = scanStartupLog(
+    '[WARN] Incomplete S3 config\n[ERROR] S3 mount failed\nFATAL boom',
+  )
   expect(
     scan.errors.length === 2 && scan.warnings.length === 1,
     'log triage separates errors from warnings',
@@ -708,8 +825,12 @@ async function main() {
   }
   mkdirSync(LOG_DIR, { recursive: true })
   info(`log dir: ${LOG_DIR}`)
-  await smokeContainer().catch((error) => check(false, `phase A crashed: ${String(error)}`))
-  await smokeWorker().catch((error) => check(false, `phase B crashed: ${String(error)}`))
+  await smokeContainer().catch((error) =>
+    check(false, `phase A crashed: ${String(error)}`),
+  )
+  await smokeWorker().catch((error) =>
+    check(false, `phase B crashed: ${String(error)}`),
+  )
   console.log('\n=== summary ===')
   if (failures.length === 0) {
     console.log('PASS  all runtime smoke checks passed')

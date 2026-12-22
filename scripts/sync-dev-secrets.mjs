@@ -16,7 +16,9 @@ if (!existsSync(FILE)) {
 const values = {}
 
 for (const line of readFileSync(FILE, 'utf8').split(/\r?\n/)) {
-  const match = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/)
+  const match = line.match(
+    /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/,
+  )
   if (!match) {
     continue
   }
@@ -46,7 +48,9 @@ for (const line of readFileSync(FILE, 'utf8').split(/\r?\n/)) {
 
 const found = Object.keys(values)
 if (found.length === 0) {
-  console.error(`[WARN] no provider keys found in ${FILE}; skipping secret sync`)
+  console.error(
+    `[WARN] no provider keys found in ${FILE}; skipping secret sync`,
+  )
   process.exit(0)
 }
 
