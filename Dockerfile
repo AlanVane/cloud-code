@@ -19,10 +19,11 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     set -eux; \
     # Debian defaults to http:// mirrors. Networks that only allow egress on
     # 443 fail that first update, so retry once over https:// instead of
-    # forcing one scheme for every host.
-    if ! apt-get update; then \
+    # forcing one scheme for every host. apt-get update otherwise exits 0
+    # even when every index fails, so require it to fail on any error.
+    if ! apt-get update --error-on=any; then \
       sed -i 's|URIs: http://|URIs: https://|' /etc/apt/sources.list.d/debian.sources; \
-      apt-get update; \
+      apt-get update --error-on=any; \
     fi; \
     apt-get install -y --no-install-recommends \
       fuse \
